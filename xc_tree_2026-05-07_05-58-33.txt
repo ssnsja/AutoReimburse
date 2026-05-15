@@ -1,0 +1,52 @@
+xc/
+├── AutoReimburse_backend/
+│   ├── real_invoices/
+│   │   ├── dzfp_26952000001675888591_上海星诚信析科技有限公司_2026....pdf
+│   │   └── dzfp_26952000001675888591_上海星诚信析科技有限公司.pdf
+│   ├── schemas/
+│   ├── test/
+│   │   └── test_with_real_files.py
+│   ├── utils/
+│   │   ├── ocr.py
+│   │   └── utils.py
+│   ├── index.html
+│   └── main.py
+├── AutoReimburse_frontend/
+│   ├── public/
+│   │   └── favicon.ico
+│   ├── src/
+│   │   ├── assets/
+│   │   │   ├── base.css
+│   │   │   ├── logo.svg
+│   │   │   └── main.css
+│   │   ├── components/
+│   │   │   ├── icons/
+│   │   │   │   ├── IconCommunity.vue
+│   │   │   │   ├── IconDocumentation.vue
+│   │   │   │   ├── IconEcosystem.vue
+│   │   │   │   ├── IconSupport.vue
+│   │   │   │   └── IconTooling.vue
+│   │   │   ├── HelloWorld.vue
+│   │   │   ├── TheWelcome.vue
+│   │   │   └── WelcomeItem.vue
+│   │   ├── App.vue
+│   │   └── main.ts
+│   ├── env.d.ts
+│   ├── index.html
+│   ├── package.json
+│   ├── README.md
+│   ├── tsconfig.app.json
+│   ├── tsconfig.json
+│   ├── tsconfig.node.json
+│   └── vite.config.ts
+├── ~$AGENT.docx
+├── ~$ch_design.docx
+├── ~$PRD.docx
+├── ~WRL1486.tmp
+├── ~WRL2975.tmp
+├── AGENT.docx
+├── Agent.md
+├── PDR.md
+├── PRD.docx
+├── requirements.txt
+└── Tech_design.docx

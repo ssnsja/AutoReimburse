@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>AutoReimburse 报销自动化系统</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 40px; background-color: #f4f7f6; }
+        .container { max-width: 500px; margin: auto; border: 1px solid #ddd; padding: 30px; border-radius: 12px; background: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h2 { color: #333; text-align: center; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #555; }
+        input { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        button { background: #4CAF50; color: white; padding: 12px 20px; border: none; border-radius: 4px; cursor: pointer; width: 100%; font-size: 16px; }
+        button:hover { background: #45a049; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        #status { margin-top: 20px; padding: 15px; border-radius: 4px; display: none; text-align: center; font-weight: bold; border: 1px solid #ddd; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>报销包生成系统</h2>
+        <p style="font-size: 12px; color: #888; text-align: center;">GPT-4o-mini 智能识别驱动</p>
+        
+        <form id="uploadForm">
+            <div class="form-group">
+                <label>报销人姓名:</label>
+                <input type="text" name="name" id="nameInput" value="张三" required>
+            </div>
+            <div class="form-group">
+                <label>报销日期:</label>
+                <input type="text" name="date" id="dateInput" placeholder="YYYYMMDD" required>
+            </div>
+            <div class="form-group">
+                <label>选择发票 (多选 PDF/图片):</label>
+                <!-- 确保这里的 name="files" 与后端一致 -->
+                <input type="file" name="files" id="fileInput" multiple required>
+            </div>
+            <button type="button" id="mainSubmitBtn">立即生成并下载 ZIP</button>
+        </form>
+
+        <div id="status"></div>
+    </div>
+
+    <script>
+        const btn = document.getElementById('mainSubmitBtn');
+        const statusDiv = document.getElementById('status');
+        const form = document.getElementById('uploadForm');
+        const fileInput = document.getElementById('fileInput');
+        form.onsubmit = (e) => {
+        e.preventDefault();
+        console.log("拦截到表单提交，已阻止刷新");
+        return false;
+        };
+        // 屏蔽表单默认提交
+        form.onsubmit = (e) => { e.preventDefault(); return false; };
+
+        // 初始化日期
+        const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        document.getElementById('dateInput').value = todayStr;
+
+       btn.onclick = async function(e) {
+    if (e) e.preventDefault();
+        e.stopPropagation(); // 阻止事件冒泡
+    // 1. 基础校验
+    if (fileInput.files.length === 0) {
+        statusDiv.style.display = "block";
+        statusDiv.style.backgroundColor = "#ffecb3";
+        statusDiv.textContent = "⚠️ 请先选择发票文件";
+        return;
+    }
+
+    // 2. 立即锁定 UI 并显示提示 (这个提示会一直持续到 fetch 结束)
+    btn.disabled = true;
+    btn.innerText = "处理中...";
+    statusDiv.style.display = "block";
+    statusDiv.style.backgroundColor = "#fff9c4";
+    statusDiv.textContent = "🚀 正在启动识别 (预计 30-60 秒)...\n正在调用 GPT-4o 识别发票，请稍等。";
+
+    const formData = new FormData(form);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 300000); 
+
+    // 记录开始时间，用于防止提示“闪现”
+    const startTime = Date.now();
+
+    try {
+        console.log("正在连接后端...");
+        
+        // --- 核心点：fetch 会在这里“停住”，直到后端有数据返回 ---
+        const response = await fetch('http://127.0.0.1:8010/api/upload_and_generate', {
+            method: 'POST',
+            body: formData,
+            signal: controller.signal
+        });
+
+        clearTimeout(timeoutId);
+
+        if (!response.ok) {
+            // 如果后端秒回报错，尝试获取报错原因
+            const errData = await response.json().catch(() => ({ detail: "服务器内部错误" }));
+            throw new Error(typeof errData.detail === 'string' ? errData.detail : JSON.stringify(errData.detail));
+        }
+
+        // --- 此时：fetch 已经拿到了数据，后端文件已经发回了 ---
+        
+        // 可选：如果处理太快（比如 1 秒就回了），可以人为让 🚀 多留一会，显得在努力工作
+        const elapsedTime = Date.now() - startTime;
+        if (elapsedTime < 1000) {
+            await new Promise(r => setTimeout(r, 1000)); 
+        }
+
+        statusDiv.style.backgroundColor = "#e1f5fe";
+        statusDiv.textContent = "📦 识别成功！正在接收 ZIP 压缩包...";
+
+        const blob = await response.blob();
+        
+        // 3. 触发下载
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const name = document.getElementById('nameInput').value || 'User';
+        a.download = `报销包_${name}_${todayStr}.zip`;
+        document.body.appendChild(a);
+        a.click();
+        
+        // 4. 下载完成后的最终反馈（替换掉 🚀 提示）
+        statusDiv.style.backgroundColor = "#c8e6c9";
+        statusDiv.textContent = "✅ 处理完成，文件下载已开始！";
+
+    } catch (error) {
+        console.error("Error:", error);
+        statusDiv.style.backgroundColor = "#ffcdd2";
+        statusDiv.textContent = "❌ 错误: " + error.message;
+    } finally {
+        btn.disabled = false;
+        btn.innerText = "立即生成并下载 ZIP";
+    }
+};
+    </script>
+</body>
+</html>

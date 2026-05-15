@@ -1,0 +1,1 @@
+pip install fastapi uvicorn python-multipart pypinyin img2pdf pandas openpyxl Pillow PyPDF2 pytest httpx
